@@ -31,7 +31,7 @@ return '<label>'+label+'<select id="'+id+'">'+Object.entries(items).map(([v,s])=
 }
 function configure(){
 let [k,,,,,remote]=spec(mode)
-$('privacy').textContent=remote?'Al pulsar el botón de conversión se enviará el archivo al servidor privado de Folio. Límite de 50 MB. Los archivos temporales se eliminan al terminar.':'El archivo se procesa en este navegador.'
+$('privacy').textContent=(remote&&!(window.renderFree&&k==='translate'))?'Al pulsar el botón de conversión se enviará el archivo al servidor privado de Folio. Límite de '+(window.renderFree?10:50)+' MB. Los archivos temporales se eliminan al terminar.':'El archivo se procesa en este navegador.'
 if(!k)return
 pick.multiple=['compare','scan','ocr'].includes(k)
 pick.accept=({scan:'image/*',ocr:'application/pdf,image/jpeg,image/png',docx:'.docx',xlsx:'.xlsx',pptx:'.pptx',html:'.html,.htm'})[k]||'application/pdf'
@@ -113,10 +113,26 @@ return $('output').value==='txt'?[new Blob([texts.join('\n\n')]),'txt',note]:[ne
 }
 async function extra(i,v){
 const [k,,,,,ext]=spec(i),out=await PDFDocument.create()
+if(window.renderFree&&k==='translate'){
+ if(!window.Translator)throw 'La traducción necesita un navegador con traducción integrada como Chrome de escritorio.'
+ const tr=await Translator.create({sourceLanguage:v==='en'?'es':'en',targetLanguage:v})
+ const pdf=await openPDF(list[0])
+ try{
+ for(let n=1;n<=pdf.numPages;n++){
+ let text=(await (await pdf.getPage(n)).getTextContent()).items.map(item=>item.str).join(' ').trim()
+ if(!text)throw 'Aplica OCR antes de traducir.'
+ let el=document.createElement('p')
+ el.textContent=await tr.translate(text)
+ await htmlPDF(out,new Blob([el.outerHTML]))
+ }
+ }finally{tr.destroy();await pdf.destroy()}
+ return [new Blob([await out.save()]),'pdf']
+}
 if(ext){
-if(list[0].size>50*1024**2)throw 'El límite es de 50 MB.'
+if(list[0].size>(window.renderFree?10:50)*1024**2)throw 'El límite es de '+(window.renderFree?10:50)+' MB.'
 if(k==='lock'&&!v)throw 'Escribe una contraseña.'
 let res=await fetch('/convert',{method:'POST',headers:{'X-Folio':'1'},body:new Blob([JSON.stringify([k,v])+'\n',list[0]])})
+if(res.status===429)throw 'Hay una conversión en curso. Espera a que termine.'
 if(!res.ok)throw res.status===422?await res.text():'El servidor no está disponible o el archivo es demasiado grande.'
 return [await res.blob(),ext]
 }

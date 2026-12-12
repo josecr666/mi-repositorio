@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: folio-pdf-jc
+    runtime: docker
+    plan: free
+    rootDir: folio
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: FOLIO_PASSWORD
+        generateValue: true

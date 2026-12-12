@@ -24,3 +24,20 @@ Abre http://localhost:3000 en un navegador moderno. El paso modelos.py descarga 
 - El resumen extrae frases por similitud TF-IDF. La traducción automática genera otro documento de texto sin el diseño original. Revisa ambos resultados. El modelo español-inglés procede de OPUS-MT, Jörg Tiedemann y Santhosh Thottingal, CC BY 4.0, distribuido por Argos Translate. El modelo inglés-español se entrenó con OpenSubtitles, ParaCrawl y UNPC de OPUS.
 - El editor añade elementos sobre páginas sin rotación. La firma es gráfica. No gestiona solicitudes a terceros. Los formularios admiten texto y casillas. Recortar oculta contenido. Para retirar información usa Censurar y verifica el resultado rasterizado antes de compartirlo. Comparar resalta diferencias de píxeles entre páginas en el mismo orden.
 - Comprimir rasteriza y puede aumentar el tamaño. Dividir separa páginas individuales. Reparar depende del daño. Valida PDF/A con un verificador independiente antes de archivar. El flujo guarda una combinación de giro, marca y numeración.
+
+## Render Free
+
+[Crear un Blueprint de Render para Folio](https://render.com/deploy?repo=https://github.com/josecr666/mi-repositorio)
+
+En Render selecciona el repositorio josecr666/mi-repositorio, rama master y el archivo render.yaml de la raíz. Revisa que se cree un solo servicio web Free sin disco ni base de datos. Despliega solo si Render muestra coste cero. Las actualizaciones automáticas están desactivadas.
+
+Abre la dirección HTTPS del servicio. El usuario es `folio` y la contraseña aleatoria se consulta en Environment, variable `FOLIO_PASSWORD`. Guárdala en tu gestor de contraseñas. Quien la conozca podrá entrar. Para revocar el acceso cambia la variable y vuelve a desplegar. Solo /healthz es público. Utiliza una ventana privada en equipos compartidos y ciérrala al terminar.
+
+Este despliegue tiene una URL independiente de Sites. Las conversiones indicadas en cada herramienta se realizan en Render, con un máximo de 10 MB y una tarea simultánea. Usa solo archivos de confianza. Un PDF complejo puede agotar la memoria incluso por debajo del límite. El OCR y la traducción se ejecutan en el navegador. La traducción necesita compatibilidad con Translator API. El servicio puede tardar en arrancar tras 15 minutos de inactividad. Revisa los consumos del espacio de trabajo en Render.
+
+Prueba de integración desde folio con Docker instalado
+
+```sh
+docker build -t folio-render .
+docker run --rm --memory 512m -i folio-render python - < test_render.py
+```
